@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>前端请求诊断</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1000px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .test-section {
+      margin-bottom: 30px;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      background: white;
+    }
+    .success {
+      color: green;
+      font-weight: bold;
+    }
+    .error {
+      color: red;
+      font-weight: bold;
+    }
+    .warning {
+      color: orange;
+      font-weight: bold;
+    }
+    .info {
+      color: blue;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+      background: #409eff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+    button:hover {
+      background: #66b1ff;
+    }
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #e8f4f8;
+      border-radius: 5px;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+    .token-display {
+      background: #fff3cd;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 3px;
+      font-size: 12px;
+      margin-left: 10px;
+    }
+    .status-ok {
+      background: #67c23a;
+      color: white;
+    }
+    .status-error {
+      background: #f56c6c;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>前端请求诊断工具</h1>
+
+  <div class="test-section">
+    <h2>1. 检查认证状态</h2>
+    <button onclick="checkAuth()">检查认证状态</button>
+    <div id="auth-result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>2. 检查生活服务数据</h2>
+    <button onclick="checkServices()">检查服务数据</button>
+    <div id="services-result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>3. 测试创建服务请求</h2>
+    <button onclick="testCreateRequest()">测试创建请求</button>
+    <div id="request-result"></div>
+  </div>
+
+  <div class="test-section">
+    <h2>4. 清除缓存</h2>
+    <button onclick="clearCache()">清除所有缓存</button>
+    <div id="cache-result"></div>
+  </div>
+
+  <div id="result"></div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+
+    function log(message, type = 'info') {
+      const timestamp = new Date().toLocaleTimeString();
+      const prefix = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+      console.log(`[${timestamp}] ${prefix} ${message}`);
+      document.getElementById('result').innerHTML += `<div class="${type}">[${timestamp}] ${message}</div>`;
+    }
+
+    function checkAuth() {
+      log('检查认证状态...', 'info');
+      const token = localStorage.getItem('token');
+      const user = localStorage.getItem('user');
+      
+      let html = '';
+      
+      if (token) {
+        html += `<div class="success">✅ Token 存在</div>`;
+        html += `<div class="token-display">Token: ${token.substring(0, 50)}...</div>`;
+        
+        if (user) {
+          try {
+            const userData = JSON.parse(user);
+            html += `<div class="info">✅ 用户信息已存储</div>`;
+            html += `<div class="info">用户ID: ${userData.id}</div>`;
+            html += `<div class="info">用户名: ${userData.username}</div>`;
+            html += `<div class="info">角色: ${userData.role}</div>`;
+          } catch (error) {
+            html += `<div class="error">❌ 用户信息解析失败: ${error.message}</div>`;
+          }
+        }
+      } else {
+        html += `<div class="error">❌ Token 不存在</div>`;
+        html += `<div class="warning">⚠️ 请先登录系统</div>`;
+      }
+      
+      document.getElementById('auth-result').innerHTML = html;
+    }
+
+    function checkServices() {
+      log('检查生活服务数据...', 'info');
+      const services = localStorage.getItem('lifeServices');
+      
+      let html = '';
+      
+      if (services) {
+        try {
+          const servicesData = JSON.parse(services);
+          html += `<div class="success">✅ 生活服务数据已存储</div>`;
+          html += `<div class="info">服务数量: ${servicesData.length}</div>`;
+          servicesData.forEach((service, index) => {
+            html += `<div class="info">  ${index + 1}. ${service.name} (ID: ${service.id})</div>`;
+          });
+        } catch (error) {
+          html += `<div class="error">❌ 服务数据解析失败: ${error.message}</div>`;
+        }
+      } else {
+        html += `<div class="error">❌ 生活服务数据不存在</div>`;
+        html += `<div class="warning">⚠️ 请先访问生活服务页面获取数据</div>`;
+      }
+      
+      document.getElementById('services-result').innerHTML = html;
+    }
+
+    async function testCreateRequest() {
+      log('测试创建服务请求...', 'info');
+      
+      const token = localStorage.getItem('token');
+      if (!token) {
+        log('Token 不存在，无法测试', 'error');
+        document.getElementById('request-result').innerHTML = '<div class="error">❌ Token 不存在，请先登录</div>';
+        return;
+      }
+
+      const services = localStorage.getItem('lifeServices');
+      if (!services) {
+        log('生活服务数据不存在', 'error');
+        document.getElementById('request-result').innerHTML = '<div class="error">❌ 生活服务数据不存在</div>';
+        return;
+      }
+
+      const servicesData = JSON.parse(services);
+      const hospitalService = servicesData.find(s => s.name === '校医院');
+      
+      if (!hospitalService) {
+        log('未找到校医院服务', 'error');
+        document.getElementById('request-result').innerHTML = '<div class="error">❌ 未找到校医院服务</div>';
+        return;
+      }
+
+      const requestData = {
+        service_type: 'life',
+        service_id: hospitalService.id,
+        title: '测试申请',
+        description: '这是一个测试申请',
+        priority: 'medium'
+      };
+
+      log(`准备发送请求...`, 'info');
+      log(`Token: ${token.substring(0, 30)}...`, 'info');
+      log(`服务ID: ${hospitalService.id}`, 'info');
+      log(`请求体: ${JSON.stringify(requestData)}`, 'info');
+
+      try {
+        const response = await fetch(`${API_BASE}/student/service-requests`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(requestData)
+        });
+
+        const data = await response.json();
+        
+        if (response.ok) {
+          log('请求成功！', 'success');
+          log(`响应状态: ${response.status}`, 'info');
+          log(`响应数据: ${JSON.stringify(data)}`, 'info');
+          
+          document.getElementById('request-result').innerHTML = `
+            <div class="success">✅ 请求创建成功</div>
+            <div class="info">请求ID: ${data.id}</div>
+            <div class="info">状态: ${data.status}</div>
+            <div class="info">标题: ${data.title}</div>
+            <div class="info">创建时间: ${new Date().toLocaleString()}</div>
+          `;
+        } else {
+          log('请求失败', 'error');
+          log(`响应状态: ${response.status}`, 'info');
+          
+          let errorHtml = `<div class="error">❌ 请求失败</div>`;
+          errorHtml += `<div class="info">状态码: ${response.status}</div>`;
+          
+          try {
+            const errorData = await response.json();
+            errorHtml += `<div class="info">错误信息: ${errorData.message || '未知错误'}</div>`;
+          } catch (e) {
+            errorHtml += `<div class="info">无法解析错误响应</div>`;
+          }
+          
+          document.getElementById('request-result').innerHTML = errorHtml;
+        }
+      } catch (error) {
+        log('网络错误', 'error');
+        document.getElementById('request-result').innerHTML = `<div class="error">❌ 网络错误: ${error.message}</div>`;
+      }
+    }
+
+    function clearCache() {
+      log('清除缓存...', 'info');
+      localStorage.clear();
+      document.getElementById('cache-result').innerHTML = '<div class="success">✅ 所有缓存已清除</div>';
+      
+      document.getElementById('auth-result').innerHTML = '';
+      document.getElementById('services-result').innerHTML = '';
+      document.getElementById('request-result').innerHTML = '';
+    }
+
+    log('页面加载完成', 'info');
+    log('请按照以下步骤进行诊断', 'info');
+  </script>
+</body>
+</html>

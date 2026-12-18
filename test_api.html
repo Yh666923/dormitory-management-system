@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API连接测试</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    .test-section {
+      margin-bottom: 30px;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    .success {
+      color: green;
+    }
+    .error {
+      color: red;
+    }
+    .info {
+      color: blue;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+    }
+    #result {
+      margin-top: 20px;
+      padding: 10px;
+      background: #f5f5f5;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>学生宿舍管理系统 - API连接测试</h1>
+
+  <div class="test-section">
+    <h2>1. 测试后端服务器连接</h2>
+    <button onclick="testBackendConnection()">测试后端连接</button>
+  </div>
+
+  <div class="test-section">
+    <h2>2. 测试登录API</h2>
+    <button onclick="testLogin()">测试登录</button>
+  </div>
+
+  <div class="test-section">
+    <h2>3. 测试获取统计信息</h2>
+    <button onclick="testStatistics()">测试统计API</button>
+  </div>
+
+  <div id="result"></div>
+
+  <script>
+    const resultDiv = document.getElementById('result');
+
+    function log(message, type = 'info') {
+      const timestamp = new Date().toLocaleTimeString();
+      const colorClass = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
+      resultDiv.innerHTML += `<div class="${colorClass}">[${timestamp}] ${message}</div>`;
+      resultDiv.scrollTop = resultDiv.scrollHeight;
+    }
+
+    async function testBackendConnection() {
+      log('正在测试后端服务器连接...', 'info');
+      try {
+        const response = await fetch('http://localhost:3000/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ username: 'test', password: 'test' })
+        });
+        log('✅ 后端服务器连接成功！', 'success');
+      } catch (error) {
+        log('❌ 后端服务器连接失败：' + error.message, 'error');
+        log('   请确保后端服务器正在运行（端口 3000）', 'info');
+      }
+    }
+
+    async function testLogin() {
+      log('正在测试登录API...', 'info');
+      try {
+        const response = await fetch('http://localhost:3000/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ username: 'admin', password: 'admin123' })
+        });
+        const data = await response.json();
+        if (response.ok) {
+          log('✅ 登录API测试成功！', 'success');
+          log('   用户：' + data.user.name, 'info');
+          log('   角色：' + data.user.role, 'info');
+          log('   Token：' + data.token.substring(0, 20) + '...', 'info');
+        } else {
+          log('❌ 登录API测试失败：' + data.message, 'error');
+        }
+      } catch (error) {
+        log('❌ 登录API测试失败：' + error.message, 'error');
+      }
+    }
+
+    async function testStatistics() {
+      log('正在测试统计API...', 'info');
+      try {
+        const response = await fetch('http://localhost:3000/api/admin/statistics', {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        });
+        const data = await response.json();
+        if (response.ok) {
+          log('✅ 统计API测试成功！', 'success');
+          log('   楼宇总数：' + data.totalBuildings, 'info');
+          log('   宿舍总数：' + data.totalDormitories, 'info');
+          log('   学生总数：' + data.activeStudents, 'info');
+        } else {
+          log('❌ 统计API测试失败：' + data.message, 'error');
+        }
+      } catch (error) {
+        log('❌ 统计API测试失败：' + error.message, 'error');
+      }
+    }
+
+    log('欢迎使用API连接测试工具！', 'info');
+    log('点击上方按钮进行测试。', 'info');
+  </script>
+</body>
+</html>

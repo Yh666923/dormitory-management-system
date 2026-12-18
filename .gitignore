@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# AI 工具本地文档
+.trae/
+
+# 编辑器 / 系统文件
+.idea/
+.vscode/
+Thumbs.db

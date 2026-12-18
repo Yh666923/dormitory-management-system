@@ -1,0 +1,117 @@
+console.log('====================================');
+console.log('前端生活服务申请诊断');
+console.log('====================================\n');
+
+console.log('1. 检查 localStorage 中的数据...');
+const token = localStorage.getItem('token');
+const user = localStorage.getItem('user');
+
+console.log(`Token 存在: ${token ? '是' : '否'}`);
+console.log(`User 存在: ${user ? '是' : '否'}`);
+
+if (token) {
+  console.log(`Token 内容: ${token.substring(0, 50)}...`);
+} else {
+  console.log('❌ Token 不存在，用户未登录！');
+}
+
+if (user) {
+  try {
+    const userData = JSON.parse(user);
+    console.log(`用户ID: ${userData.id}`);
+    console.log(`用户名: ${userData.username}`);
+    console.log(`角色: ${userData.role}`);
+    console.log(`姓名: ${userData.name}`);
+  } catch (error) {
+    console.log('❌ User 数据解析失败:', error);
+  }
+}
+
+console.log('\n2. 检查生活服务数据...');
+const servicesData = localStorage.getItem('lifeServices');
+
+if (servicesData) {
+  try {
+    const services = JSON.parse(servicesData);
+    console.log(`生活服务数量: ${services.length}`);
+    services.forEach((service, index) => {
+      console.log(`  服务${index + 1}: ${service.name} (ID: ${service.id})`);
+    });
+  } catch (error) {
+    console.log('❌ 生活服务数据解析失败:', error);
+  }
+} else {
+  console.log('❌ 生活服务数据不存在！');
+}
+
+console.log('\n3. 检查最近的服务请求...');
+const recentRequests = localStorage.getItem('recentServiceRequests');
+
+if (recentRequests) {
+  try {
+    const requests = JSON.parse(recentRequests);
+    console.log(`最近请求数量: ${requests.length}`);
+    requests.forEach((request, index) => {
+      console.log(`  请求${index + 1}: ${request.title} (状态: ${request.status})`);
+    });
+  } catch (error) {
+    console.log('❌ 服务请求数据解析失败:', error);
+  }
+} else {
+  console.log('❌ 最近服务请求数据不存在！');
+}
+
+console.log('\n4. 模拟创建服务请求...');
+
+if (!token) {
+  console.log('❌ 无法模拟请求：用户未登录');
+} else {
+  console.log('ℹ️ 准备发送请求到后端...');
+  console.log('ℹ️ API地址: http://localhost:3000/api/student/service-requests');
+  console.log('ℹ️ Authorization header: Bearer ' + token.substring(0, 30) + '...');
+  
+  const testData = {
+    service_type: 'life',
+    service_id: 5,
+    title: '测试申请',
+    description: '这是一个测试申请',
+    priority: 'medium'
+  };
+  
+  console.log('请求数据:', JSON.stringify(testData, null, 2));
+  
+  fetch('http://localhost:3000/api/student/service-requests', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + token
+    },
+    body: JSON.stringify(testData)
+  })
+  .then(response => response.json())
+  .then(data => {
+    console.log('\n✅ 请求成功！');
+    console.log('响应数据:', JSON.stringify(data, null, 2));
+    console.log(`请求ID: ${data.id}`);
+    console.log(`状态: ${data.status}`);
+  })
+  .catch(error => {
+    console.log('\n❌ 请求失败！');
+    console.log('错误信息:', error.message);
+    if (error.response) {
+      console.log(`状态码: ${error.response.status}`);
+      console.log('错误详情:', JSON.stringify(error.response.data, null, 2));
+    }
+  });
+}
+
+console.log('\n====================================');
+console.log('诊断完成！');
+console.log('====================================');
+console.log('\n建议：');
+console.log('1. 如果 Token 不存在，请先登录系统');
+console.log('2. 如果 Token 存在但请求失败，请检查：');
+console.log('   - 后端服务器是否正常运行（端口 3000）');
+console.log('   - 浏览器控制台是否有其他错误');
+console.log('   - 网络请求是否正确发送');
+console.log('3. 尝试清除浏览器缓存后重新登录');
